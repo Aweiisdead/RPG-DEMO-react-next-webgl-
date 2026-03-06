@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Tileset Viewer</title>
+    <style>
+        body {
+            background: #222;
+            color: #fff;
+            font-family: monospace;
+            margin: 20px;
+        }
+
+        #container {
+            position: relative;
+            display: inline-block;
+        }
+
+        #container img {
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        #info {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Village Tileset Viewer (4x zoom, 16px grid)</h2>
+    <p>Hover over tiles to see coordinates. Click to copy coordinate pair.</p>
+    <div id="info">Hover a tile...</div>
+    <div id="container">
+        <!-- 插入图片，根据单个图片16*16的网格显示坐标，点击复制坐标 -->
+        <img id="tileset" src="/assets/village-tileset.png" />
+        <canvas id="overlay"></canvas>
+    </div>
+    <script>
+        const ZOOM = 4;
+        const GRID = 16;
+        const img = document.getElementById('tileset');
+        const canvas = document.getElementById('overlay');
+        const info = document.getElementById('info');
+
+        img.onload = () => {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            img.style.width = w * ZOOM + 'px';
+            img.style.height = h * ZOOM + 'px';
+            canvas.width = w * ZOOM;
+            canvas.height = h * ZOOM;
+            canvas.style.width = w * ZOOM + 'px';
+            canvas.style.height = h * ZOOM + 'px';
+
+            const ctx = canvas.getContext('2d');
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= w; x += GRID) {
+                ctx.beginPath();
+                ctx.moveTo(x * ZOOM, 0);
+                ctx.lineTo(x * ZOOM, h * ZOOM);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= h; y += GRID) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * ZOOM);
+                ctx.lineTo(w * ZOOM, y * ZOOM);
+                ctx.stroke();
+            }
+            // Row/col labels
+            ctx.fillStyle = 'rgba(255,255,0,0.6)';
+            ctx.font = '10px monospace';
+            for (let x = 0; x < w; x += GRID) {
+                ctx.fillText(x + '', x * ZOOM + 2, 10);
+            }
+            for (let y = 0; y < h; y += GRID) {
+                ctx.fillText(y + '', 2, y * ZOOM + 12);
+            }
+        };
+
+        document.getElementById('container').addEventListener('mousemove', (e) => {
+            const rect = img.getBoundingClientRect();
+            const px = Math.floor((e.clientX - rect.left) / ZOOM);
+            const py = Math.floor((e.clientY - rect.top) / ZOOM);
+            const gridX = Math.floor(px / GRID) * GRID;
+            const gridY = Math.floor(py / GRID) * GRID;
+            info.innerHTML = `Pixel: (${px}, ${py})<br>Grid: col=${gridX / GRID} row=${gridY / GRID}<br>Top-left: [${gridX}, ${gridY}]<br>Bottom-right: [${gridX + GRID}, ${gridY + GRID}]`;
+        });
+
+        document.getElementById('container').addEventListener('click', (e) => {
+            const rect = img.getBoundingClientRect();
+            const px = Math.floor((e.clientX - rect.left) / ZOOM);
+            const py = Math.floor((e.clientY - rect.top) / ZOOM);
+            const gridX = Math.floor(px / GRID) * GRID;
+            const gridY = Math.floor(py / GRID) * GRID;
+            const text = `[[${gridX}, ${gridY}], [${gridX + GRID}, ${gridY + GRID}]]`;
+            navigator.clipboard.writeText(text);
+            info.innerHTML += `<br><span style="color:lime">Copied: ${text}</span>`;
+        });
+    </script>
+</body>
+
+</html>

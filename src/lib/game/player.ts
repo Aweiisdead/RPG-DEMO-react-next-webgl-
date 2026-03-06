@@ -38,13 +38,18 @@ export function createPlayer(tileX: number, tileY: number): PlayerCharacter {
   };
 }
 
-/** 判断某世界坐标是否可通行 */
+/** 判断某世界坐标是否可通行（多层地图：最上层非空瓦片决定通行性） */
 function isWalkable(map: GameMap, wx: number, wy: number): boolean {
   const tx = Math.floor(wx / TILE_SIZE);
   const ty = Math.floor(wy / TILE_SIZE);
   if (tx < 0 || tx >= MAP_COLS || ty < 0 || ty >= MAP_ROWS) return false;
-  const tile = map[ty * MAP_COLS + tx];
-  return TILE_WALKABLE[tile] ?? false;
+  const idx = ty * MAP_COLS + tx;
+  // 从最上层往下查找第一个非空瓦片
+  for (let layer = map.length - 1; layer >= 0; layer--) {
+    const tile = map[layer][idx];
+    if (tile !== null) return TILE_WALKABLE[tile] ?? false;
+  }
+  return false; // 所有层都为空 → 不可通行
 }
 
 /** 用角色碰撞盒检测（中心点为 px,py） */

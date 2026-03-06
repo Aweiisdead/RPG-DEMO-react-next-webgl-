@@ -6,9 +6,7 @@ import { GameLoop } from '@/lib/webgl/gameLoop';
 import { createWorldScene } from '@/lib/game/scenes/WorldScene';
 import type { Vector3D } from '@/types';
 
-// 固定逻辑分辨率（确保像素风渲染锐利，不随屏幕DPI缩放）
-const LOGICAL_W = 1280;
-const LOGICAL_H = 720;
+// 视口尺寸在运行时按窗口大小动态设置
 
 interface GameCanvasProps {
   className?: string;
@@ -23,34 +21,41 @@ export default function GameCanvas({
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loopRef = useRef<GameLoop | null>(null);
+  const rendererRef = useRef<WebGLRenderer | null>(null);
+  /** 场景 resize 回调，由 createWorldScene 提供 */
+  const sceneResizeRef = useRef<((w: number, h: number) => void) | null>(null);
 
-  // 保持 16:9 比例居中，CSS 放大（WebGL 分辨率固定）
+  // 全屏自适应：canvas 始终撑满父容器
   const handleResize = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const parent = canvas.parentElement;
     if (!parent) return;
-    const scale = Math.min(
-      parent.clientWidth / LOGICAL_W,
-      parent.clientHeight / LOGICAL_H,
-    );
-    const cssW = LOGICAL_W * scale;
-    const cssH = LOGICAL_H * scale;
-    canvas.style.width = `${cssW}px`;
-    canvas.style.height = `${cssH}px`;
-    canvas.style.left = `${(parent.clientWidth - cssW) / 2}px`;
-    canvas.style.top = `${(parent.clientHeight - cssH) / 2}px`;
+    const w = parent.clientWidth;
+    const h = parent.clientHeight;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    rendererRef.current?.resize(w, h);
+    sceneResizeRef.current?.(w, h);
   }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // 固定 WebGL 渲染分辨率为逻辑尺寸
-    canvas.width = LOGICAL_W;
-    canvas.height = LOGICAL_H;
+    // 初始尺寸取父容器大小
+    const parent = canvas.parentElement!;
+    const initW = parent.clientWidth;
+    const initH = parent.clientHeight;
+    canvas.width = initW;
+    canvas.height = initH;
 
     const renderer = new WebGLRenderer(canvas);
+    rendererRef.current = renderer;
     const loop = new GameLoop();
     loopRef.current = loop;
 
@@ -65,16 +70,16 @@ export default function GameCanvas({
       onExit() {},
     });
 
-    // 世界场景
-    loop.registerScene(
-      createWorldScene(
-        renderer,
-        LOGICAL_W,
-        LOGICAL_H,
-        onPlayerMove,
-        initialPos,
-      ),
+    // 世界场景（返回 resize 回调供窗口变化时调用）
+    const { scene, resize } = createWorldScene(
+      renderer,
+      initW,
+      initH,
+      onPlayerMove,
+      initialPos,
     );
+    sceneResizeRef.current = resize;
+    loop.registerScene(scene);
 
     loop.start('game-world');
     handleResize();

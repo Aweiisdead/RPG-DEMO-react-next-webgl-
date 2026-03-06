@@ -5,8 +5,8 @@
 export class Camera {
   x = 0; // 世界坐标中的视口左上角 x
   y = 0; // 世界坐标中的视口左上角 y
-  readonly viewW: number;
-  readonly viewH: number;
+  viewW: number;
+  viewH: number;
   private targetX = 0;
   private targetY = 0;
   /** 平滑系数 0-1，越小越缓 */
@@ -15,6 +15,12 @@ export class Camera {
   constructor(viewW: number, viewH: number) {
     this.viewW = viewW;
     this.viewH = viewH;
+  }
+
+  /** 动态更新视口尺寸 */
+  resize(w: number, h: number) {
+    this.viewW = w;
+    this.viewH = h;
   }
 
   /** 立即跳转到目标（初始化用） */

@@ -1,297 +1,123 @@
 // =============================================
-// 精灵图集配置（重新分析版）
-// 图集文件：public/assets/village-tileset.png
-// 图集尺寸：640 × 576 px（40 × 36 格 @ 16px）
-//
-// 坐标定位方法：
-//   格坐标 → px ：col * 16, row * 16
-//   所有 srcX/srcY 均对齐 16px 网格
-//   如渲染位置偏移，每次调整 ± 16 即可
+// 精灵图集配置 — 根据 village-tileset.json 解析
+// JSON 格式说明：
+//   silent: 静态材质，每个精灵 [[x1,y1],[x2,y2]] 表示左上角/右下角坐标
+//   animated: 动态材质，包含多帧 ( -1 ~ -N )
 // =============================================
 
-import { TileType } from './tiles';
+/** JSON 文件路径 */
+export const TILESET_JSON_PATH = '/assets/village-tileset.json';
 
-export const TILESET_PATH = '/assets/village-tileset.png';
+/** 精灵图片路径（运行时从 JSON 中读取） */
+export let TILESET_PATH = '/assets/village-tileset.png';
 
-export const TILESET_W = 640;
-export const TILESET_H = 576;
-export const SRC_TILE = 16;
-export const DST_TILE = 32;
+/** 图集尺寸（运行时从 JSON 中读取） */
+export let TILESET_W = 640;
+export let TILESET_H = 576;
 
-// =============================================
-// 地面瓦片 → 精灵图坐标（16×16 px）
-// =============================================
-export interface TileSprite {
-  srcX: number;
-  srcY: number;
-  srcW: number;
-  srcH: number;
-  /** 水面交替动画（shifting srcX += SRC_TILE） */
-  animated?: boolean;
+/** 源瓦片尺寸 & 渲染尺寸（运行时从 JSON 中读取） */
+export let SRC_TILE = 16;
+export let DST_TILE = 32;
+
+// ── 解析后的精灵数据结构 ──────────────────────
+
+/** 静态精灵：从图集裁切的矩形区域 */
+export interface SilentSprite {
+  srcX: number; // 图集源 x（px）
+  srcY: number; // 图集源 y（px）
+  srcW: number; // 裁切宽度（px）
+  srcH: number; // 裁切高度（px）
 }
 
-export const TILE_SPRITES: Partial<Record<TileType, TileSprite>> = {
-  // ── 水系 ──────────────────────────────────
-  // 蓝色水域大块位于 x≈256-400, y=0-96
-  [TileType.DEEP_WATER]: {
-    srcX: 320,
-    srcY: 32,
-    srcW: 16,
-    srcH: 16,
-    animated: true,
-  },
-  [TileType.SHALLOW_WATER]: {
-    srcX: 272,
-    srcY: 32,
-    srcW: 16,
-    srcH: 16,
-    animated: true,
-  },
-
-  // ── 地面 ──────────────────────────────────
-  // 绿色草地区块位于 x=0-128, y=96-192
-  [TileType.GRASS]: { srcX: 48, srcY: 128, srcW: 16, srcH: 16 },
-  [TileType.GRASS_DARK]: { srcX: 16, srcY: 128, srcW: 16, srcH: 16 },
-  [TileType.GRASS_LIGHT]: { srcX: 80, srcY: 128, srcW: 16, srcH: 16 },
-  [TileType.SAND]: { srcX: 176, srcY: 128, srcW: 16, srcH: 16 },
-  [TileType.DIRT_PATH]: { srcX: 128, srcY: 128, srcW: 16, srcH: 16 },
-  // 石板 / 木板（在图集右半部及建筑区）
-  [TileType.STONE_FLOOR]: { srcX: 400, srcY: 32, srcW: 16, srcH: 16 },
-  [TileType.WOOD_FLOOR]: { srcX: 176, srcY: 160, srcW: 16, srcH: 16 },
-  [TileType.BRIDGE]: { srcX: 48, srcY: 48, srcW: 16, srcH: 16 },
-
-  // ── 障碍 ──────────────────────────────────
-  [TileType.STONE_WALL]: { srcX: 416, srcY: 32, srcW: 16, srcH: 16 },
-  [TileType.BUILDING_WALL]: { srcX: 432, srcY: 32, srcW: 16, srcH: 16 },
-  [TileType.BUILDING_ROOF]: { srcX: 128, srcY: 16, srcW: 16, srcH: 16 },
-  [TileType.ROCK]: { srcX: 144, srcY: 304, srcW: 16, srcH: 16 },
-  [TileType.TREE]: { srcX: 0, srcY: 160, srcW: 16, srcH: 16 }, // 密林用深绿块
-  [TileType.WINDOW]: { srcX: 448, srcY: 32, srcW: 16, srcH: 16 },
-
-  // ── 装饰（可通行）────────────────────────
-  [TileType.FLOWER_RED]: { srcX: 224, srcY: 16, srcW: 16, srcH: 16 },
-  [TileType.FLOWER_YELLOW]: { srcX: 240, srcY: 16, srcW: 16, srcH: 16 },
-  [TileType.CROP_SOIL]: { srcX: 112, srcY: 144, srcW: 16, srcH: 16 },
-  [TileType.WATER_LILY]: { srcX: 240, srcY: 48, srcW: 16, srcH: 16 },
-  [TileType.SIGN]: { srcX: 464, srcY: 32, srcW: 16, srcH: 16 },
-  [TileType.DOOR]: { srcX: 144, srcY: 80, srcW: 16, srcH: 16 },
-  [TileType.FENCE_H]: { srcX: 16, srcY: 48, srcW: 16, srcH: 16 },
-  [TileType.FENCE_V]: { srcX: 0, srcY: 64, srcW: 16, srcH: 16 },
-  [TileType.CHEST]: { srcX: 192, srcY: 144, srcW: 16, srcH: 16 },
-};
-
-// =============================================
-// 村庄大型对象（多格精灵，叠加在地面层之上）
-// =============================================
-export interface VillageObject {
-  /** 地图格坐标（左上角） */
-  tileX: number;
-  tileY: number;
-  /** 精灵图源坐标（px）— 动画对象指第一帧 */
-  srcX: number;
-  srcY: number;
-  srcW: number;
-  srcH: number;
-  /** 渲染像素尺寸（默认等比放大 2×） */
-  dstW?: number;
-  dstH?: number;
-  /** 是否阻挡通行 */
-  solid?: boolean;
-  /** 碰撞格子宽/高（units = tile） */
-  solidCols?: number;
-  solidRows?: number;
-  /** 动画帧数（> 1 时启用；帧沿 X 轴排列，每帧宽 = srcW） */
-  animFrames?: number;
-  /** 动画间隔（秒，默认 0.5） */
-  animInterval?: number;
+/** 动画精灵：多帧，每帧都是一个裁切区域 */
+export interface AnimatedSprite {
+  frames: SilentSprite[]; // 按顺序排列的帧
+  frameCount: number;
 }
 
-export const VILLAGE_OBJECTS: VillageObject[] = [
-  // ──────────────────────────────────────────
-  // 【木屋】尖顶木结构，位于图集 x≈96, y=0, 112×96 px
-  //   地图 4 座：左上、右上、左下、右下
-  // ──────────────────────────────────────────
-  {
-    tileX: 5,
-    tileY: 6,
-    srcX: 96,
-    srcY: 0,
-    srcW: 112,
-    srcH: 96,
-    dstW: 224,
-    dstH: 192,
-    solid: true,
-    solidCols: 7,
-    solidRows: 6,
-  },
-  {
-    tileX: 18,
-    tileY: 6,
-    srcX: 96,
-    srcY: 0,
-    srcW: 112,
-    srcH: 96,
-    dstW: 224,
-    dstH: 192,
-    solid: true,
-    solidCols: 7,
-    solidRows: 6,
-  },
-  {
-    tileX: 5,
-    tileY: 20,
-    srcX: 96,
-    srcY: 0,
-    srcW: 112,
-    srcH: 96,
-    dstW: 224,
-    dstH: 192,
-    solid: true,
-    solidCols: 7,
-    solidRows: 6,
-  },
-  {
-    tileX: 18,
-    tileY: 20,
-    srcX: 96,
-    srcY: 0,
-    srcW: 112,
-    srcH: 96,
-    dstW: 224,
-    dstH: 192,
-    solid: true,
-    solidCols: 7,
-    solidRows: 6,
-  },
+/** 全部解析完成的精灵表 */
+export interface ParsedTileset {
+  silent: Record<string, Record<string, SilentSprite>>; // category → name → sprite
+  animated: Record<string, AnimatedSprite>; // groupName → animatedSprite
+}
 
-  // ──────────────────────────────────────────
-  // 【圆形喷泉 — 3 帧动画】
-  //   图集中 3 个喷泉水平排列 → 3 帧循环
-  //   每帧 32×48 px（2 tiles × 3 tiles）
-  //   首帧位于 x≈304, y≈128
-  // ──────────────────────────────────────────
-  {
-    tileX: 15,
-    tileY: 14,
-    srcX: 304,
-    srcY: 128,
-    srcW: 32,
-    srcH: 48,
-    dstW: 64,
-    dstH: 96,
-    solid: true,
-    solidCols: 2,
-    solidRows: 3,
-    animFrames: 3,
-    animInterval: 0.45,
-  },
+/** 运行时缓存 */
+let _parsed: ParsedTileset | null = null;
 
-  // ──────────────────────────────────────────
-  // 【集市摊位】蓝白条纹遮阳棚
-  //   图集 x≈256, y≈336, 96×64 px
-  // ──────────────────────────────────────────
-  {
-    tileX: 22,
-    tileY: 13,
-    srcX: 256,
-    srcY: 336,
-    srcW: 96,
-    srcH: 64,
-    dstW: 192,
-    dstH: 128,
-    solid: true,
-    solidCols: 6,
-    solidRows: 4,
-  },
+/** 将 [[x1,y1],[x2,y2]] 转为 SilentSprite */
+function coordsToSprite(
+  coords: [[number, number], [number, number]],
+): SilentSprite {
+  const [[x1, y1], [x2, y2]] = coords;
+  return {
+    srcX: x1,
+    srcY: y1,
+    srcW: x2 - x1,
+    srcH: y2 - y1,
+  };
+}
 
-  // ──────────────────────────────────────────
-  // 【圆形大树】四角装饰
-  //   图集 x≈560, y≈496, 48×64 px
-  // ──────────────────────────────────────────
-  {
-    tileX: 2,
-    tileY: 2,
-    srcX: 560,
-    srcY: 496,
-    srcW: 48,
-    srcH: 64,
-    dstW: 96,
-    dstH: 128,
-    solid: true,
-    solidCols: 3,
-    solidRows: 3,
-  },
-  {
-    tileX: 28,
-    tileY: 2,
-    srcX: 560,
-    srcY: 496,
-    srcW: 48,
-    srcH: 64,
-    dstW: 96,
-    dstH: 128,
-    solid: true,
-    solidCols: 3,
-    solidRows: 3,
-  },
-  {
-    tileX: 2,
-    tileY: 26,
-    srcX: 560,
-    srcY: 496,
-    srcW: 48,
-    srcH: 64,
-    dstW: 96,
-    dstH: 128,
-    solid: true,
-    solidCols: 3,
-    solidRows: 3,
-  },
-  {
-    tileX: 28,
-    tileY: 26,
-    srcX: 560,
-    srcY: 496,
-    srcW: 48,
-    srcH: 64,
-    dstW: 96,
-    dstH: 128,
-    solid: true,
-    solidCols: 3,
-    solidRows: 3,
-  },
+/** 解析 JSON 数据 */
+export function parseTilesetJSON(json: any): ParsedTileset {
+  // 更新全局配置
+  if (json.image) TILESET_PATH = `/assets/${json.image}`;
+  if (json.width) TILESET_W = json.width;
+  if (json.height) TILESET_H = json.height;
+  if (json.srcTileSize) SRC_TILE = json.srcTileSize;
+  if (json.dstTileSize) DST_TILE = json.dstTileSize;
 
-  // ──────────────────────────────────────────
-  // 【村庄石门/拱廊】南侧入口
-  //   图集 x≈464, y≈384, 96×80 px
-  // ──────────────────────────────────────────
-  {
-    tileX: 12,
-    tileY: 28,
-    srcX: 464,
-    srcY: 384,
-    srcW: 96,
-    srcH: 80,
-    dstW: 192,
-    dstH: 160,
-    solid: false,
-  },
+  const result: ParsedTileset = { silent: {}, animated: {} };
 
-  // ──────────────────────────────────────────
-  // 【石塔/粮仓】左侧路旁
-  //   图集 x≈0, y≈304, 48×80 px
-  // ──────────────────────────────────────────
-  {
-    tileX: 1,
-    tileY: 14,
-    srcX: 0,
-    srcY: 304,
-    srcW: 48,
-    srcH: 80,
-    dstW: 96,
-    dstH: 160,
-    solid: true,
-    solidCols: 3,
-    solidRows: 5,
-  },
-];
+  // 解析 silent 材质
+  if (json.sprites?.silent) {
+    for (const [category, sprites] of Object.entries(json.sprites.silent)) {
+      result.silent[category] = {};
+      for (const [name, coords] of Object.entries(sprites as any)) {
+        result.silent[category][name] = coordsToSprite(coords as any);
+      }
+    }
+  }
+
+  // 解析 animated 材质
+  if (json.sprites?.animated) {
+    for (const [groupName, framesObj] of Object.entries(
+      json.sprites.animated,
+    )) {
+      const entries = Object.entries(framesObj as any);
+      // 按帧号排序（wave-1, wave-2, ...）
+      entries.sort((a, b) => {
+        const numA = parseInt(a[0].split('-').pop() || '0');
+        const numB = parseInt(b[0].split('-').pop() || '0');
+        return numA - numB;
+      });
+      const frames = entries.map(([, coords]) => coordsToSprite(coords as any));
+      result.animated[groupName] = {
+        frames,
+        frameCount: frames.length,
+      };
+    }
+  }
+
+  _parsed = result;
+  return result;
+}
+
+/** 获取已解析的精灵表（需先调用 parseTilesetJSON） */
+export function getParsedTileset(): ParsedTileset | null {
+  return _parsed;
+}
+
+/** 获取静态精灵（按 category.name 查找） */
+export function getSilentSprite(
+  category: string,
+  name: string,
+): SilentSprite | undefined {
+  return _parsed?.silent[category]?.[name];
+}
+
+/** 获取动画精灵 */
+export function getAnimatedSprite(
+  groupName: string,
+): AnimatedSprite | undefined {
+  return _parsed?.animated[groupName];
+}
