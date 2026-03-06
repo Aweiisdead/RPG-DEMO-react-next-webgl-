@@ -7,7 +7,7 @@ import type { Scene } from '../../webgl/gameLoop';
 import type { Vector3D } from '../../../types';
 import { Camera } from '../camera';
 import { InputHandler } from '../input';
-import { createPlayer, updatePlayer, PLAYER_W, PLAYER_H } from '../player';
+import { createPlayer, updatePlayer } from '../player';
 import type { PlayerCharacter } from '../player';
 import {
   TOWN_MAP,
@@ -30,6 +30,16 @@ import {
   LAYER_COUNT,
   MAX_TILE_SPAN,
 } from '../tileRenderer';
+import {
+  CHARACTER_JSON_PATH,
+  CHARACTER_IMG_PATH,
+  CHAR_TEX_W,
+  CHAR_TEX_H,
+  CHAR_SRC_TILE,
+  CHAR_DST_TILE,
+  parseCharacterJSON,
+  getCharFrame,
+} from '../characterConfig';
 
 const WORLD_W = MAP_COLS * TILE_SIZE;
 const WORLD_H = MAP_ROWS * TILE_SIZE;
@@ -38,162 +48,59 @@ const WORLD_H = MAP_ROWS * TILE_SIZE;
 let animTime = 0;
 
 // =============================================
-// 玩家像素人偶
+// 玩家精灵绘制
 // =============================================
+
+/** 角色精灵图的目标渲染尺寸（宽 1×DST, 高 2×DST） */
+function getPlayerRenderSize() {
+  return {
+    w: CHAR_DST_TILE, // 1 tile 宽
+    h: CHAR_DST_TILE * 2, // 2 tiles 高
+  };
+}
+
 function drawPlayer(
   renderer: WebGLRenderer,
   player: PlayerCharacter,
   sx: number,
   sy: number,
+  charTexture: WebGLTexture | null,
 ) {
-  const x = sx - PLAYER_W / 2;
-  const y = sy - PLAYER_H / 2;
-  const w = PLAYER_W;
-  const h = PLAYER_H;
-  const frame = player.animFrame;
-  const legPhase = frame % 2 === 0;
+  const { w, h } = getPlayerRenderSize();
+  // 角色中心点对齐到脚底中央（常见 RPG 做法）
+  const x = sx - w / 2;
+  const y = sy - h + CHAR_DST_TILE * 0.5; // 脚底偏移半格
 
-  // 阴影
-  renderer.drawRect({
-    x: x + 2,
-    y: y + h - 2,
-    width: w - 2,
-    height: 4,
-    color: [0, 0, 0, 0.25],
-  });
-  // 腿
-  renderer.drawRect({
-    x: x + 3,
-    y: y + h * 0.65,
-    width: w * 0.35,
-    height: h * 0.35,
-    color: [0.22, 0.18, 0.35, 1],
-  });
-  renderer.drawRect({
-    x: x + w * 0.45,
-    y: y + h * 0.65,
-    width: w * 0.35,
-    height: h * 0.35,
-    color: [0.22, 0.18, 0.35, 1],
-  });
-  if (player.moving) {
-    const legOff = legPhase ? 3 : -3;
-    renderer.drawRect({
-      x: x + 3,
-      y: y + h * 0.65 + legOff,
-      width: w * 0.3,
-      height: h * 0.32,
-      color: [0.28, 0.22, 0.4, 1],
+  const frame = getCharFrame(
+    player.direction,
+    player.moving ? player.animFrame : 0,
+  );
+
+  if (frame && charTexture) {
+    // 精灵图渲染
+    renderer.drawSpriteSlice({
+      x,
+      y,
+      width: w,
+      height: h,
+      texture: charTexture,
+      srcX: frame.srcX,
+      srcY: frame.srcY,
+      srcW: frame.srcW,
+      srcH: frame.srcH,
+      texWidth: CHAR_TEX_W,
+      texHeight: CHAR_TEX_H,
     });
+  } else {
+    // 备选：简单色块
     renderer.drawRect({
-      x: x + w * 0.48,
-      y: y + h * 0.65 - legOff,
-      width: w * 0.3,
-      height: h * 0.32,
-      color: [0.28, 0.22, 0.4, 1],
+      x,
+      y,
+      width: w,
+      height: h,
+      color: [0.25, 0.45, 0.75, 1],
     });
   }
-  // 鞋
-  renderer.drawRect({
-    x: x + 2,
-    y: y + h - 6,
-    width: w * 0.4,
-    height: 6,
-    color: [0.35, 0.22, 0.12, 1],
-  });
-  renderer.drawRect({
-    x: x + w * 0.48,
-    y: y + h - 6,
-    width: w * 0.4,
-    height: 6,
-    color: [0.35, 0.22, 0.12, 1],
-  });
-  // 身体
-  renderer.drawRect({
-    x: x + 2,
-    y: y + h * 0.32,
-    width: w - 4,
-    height: h * 0.36,
-    color: [0.25, 0.45, 0.75, 1],
-  });
-  renderer.drawRect({
-    x: x + 4,
-    y: y + h * 0.32,
-    width: w - 8,
-    height: 2,
-    color: [0.35, 0.55, 0.88, 1],
-  });
-  // 手臂
-  const armSwing = player.moving ? (frame % 2 === 0 ? -4 : 4) : 0;
-  renderer.drawRect({
-    x: x - 2,
-    y: y + h * 0.32 + armSwing,
-    width: 5,
-    height: h * 0.28,
-    color: [0.82, 0.65, 0.5, 1],
-  });
-  renderer.drawRect({
-    x: x + w - 3,
-    y: y + h * 0.32 - armSwing,
-    width: 5,
-    height: h * 0.28,
-    color: [0.82, 0.65, 0.5, 1],
-  });
-  // 脖子
-  renderer.drawRect({
-    x: x + w * 0.35,
-    y: y + h * 0.22,
-    width: w * 0.3,
-    height: h * 0.12,
-    color: [0.82, 0.65, 0.5, 1],
-  });
-  // 头
-  renderer.drawRect({
-    x: x + 2,
-    y,
-    width: w - 4,
-    height: h * 0.32,
-    color: [0.85, 0.68, 0.52, 1],
-  });
-  // 眼睛
-  if (player.direction !== 'up') {
-    renderer.drawRect({
-      x: x + 5,
-      y: y + h * 0.1,
-      width: 3,
-      height: 3,
-      color: [0.15, 0.1, 0.05, 1],
-    });
-    renderer.drawRect({
-      x: x + w - 8,
-      y: y + h * 0.1,
-      width: 3,
-      height: 3,
-      color: [0.15, 0.1, 0.05, 1],
-    });
-  }
-  // 头发
-  renderer.drawRect({
-    x: x + 2,
-    y,
-    width: w - 4,
-    height: h * 0.11,
-    color: [0.42, 0.25, 0.12, 1],
-  });
-  renderer.drawRect({
-    x: x + 2,
-    y,
-    width: 4,
-    height: h * 0.18,
-    color: [0.42, 0.25, 0.12, 1],
-  });
-  renderer.drawRect({
-    x: x + w - 6,
-    y,
-    width: 4,
-    height: h * 0.18,
-    color: [0.42, 0.25, 0.12, 1],
-  });
 }
 
 // =============================================
@@ -213,6 +120,7 @@ export function createWorldScene(
   let player: PlayerCharacter;
   let tileTexture: WebGLTexture | null = null;
   let tilesetLoaded = false;
+  let charTexture: WebGLTexture | null = null;
 
   /** 窗口 resize 时外部调用 */
   function resize(w: number, h: number) {
@@ -250,6 +158,32 @@ export function createWorldScene(
     }
   }
 
+  /** 加载角色精灵图 */
+  async function loadCharacter() {
+    try {
+      const resp = await fetch(CHARACTER_JSON_PATH);
+      const json = await resp.json();
+      parseCharacterJSON(json);
+      console.log('[WorldScene] character JSON 已解析');
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          charTexture = renderer.loadTexture(img);
+          console.log('[WorldScene] 角色精灵图加载完成');
+        } catch (e) {
+          console.warn('[WorldScene] 角色纹理创建失败', e);
+        }
+      };
+      img.onerror = () => {
+        console.warn('[WorldScene] 角色精灵图未找到，使用备选渲染');
+      };
+      img.src = CHARACTER_IMG_PATH;
+    } catch (e) {
+      console.warn('[WorldScene] character JSON 加载失败', e);
+    }
+  }
+
   const scene: Scene = {
     name: 'game-world',
 
@@ -266,6 +200,7 @@ export function createWorldScene(
       }
       camera.snapTo(player.x, player.y, WORLD_W, WORLD_H);
       loadTileset();
+      loadCharacter();
     },
 
     onUpdate(delta: number) {
@@ -317,7 +252,7 @@ export function createWorldScene(
 
       // 玩家层
       const [psx, psy] = camera.toScreen(player.x, player.y);
-      drawPlayer(renderer, player, psx, psy);
+      drawPlayer(renderer, player, psx, psy, charTexture);
     },
 
     onExit() {
