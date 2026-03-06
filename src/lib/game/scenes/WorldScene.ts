@@ -7,8 +7,9 @@ import type { Scene } from '../../webgl/gameLoop';
 import type { Vector3D } from '../../../types';
 import { Camera } from '../camera';
 import { InputHandler } from '../input';
-import { createPlayer, updatePlayer } from '../player';
+import { createPlayer, updatePlayer, PLAYER_W, PLAYER_H } from '../player';
 import type { PlayerCharacter } from '../player';
+import { TILE_WALKABLE } from '../tiles';
 import {
   TOWN_MAP,
   MAP_COLS,
@@ -122,6 +123,9 @@ export function createWorldScene(
   let tilesetLoaded = false;
   let charTexture: WebGLTexture | null = null;
 
+  /** 碰撞体积调试开关（F3 切换） */
+  let debugCollision = false;
+
   /** 窗口 resize 时外部调用 */
   function resize(w: number, h: number) {
     currentViewW = w;
@@ -205,6 +209,13 @@ export function createWorldScene(
 
     onUpdate(delta: number) {
       animTime += delta;
+
+      // F3 切换碰撞盒可视化
+      if (input.wasJustPressed('F10')) {
+        debugCollision = !debugCollision;
+        console.log(`[Debug] 碰撞盒显示: ${debugCollision ? 'ON' : 'OFF'}`);
+      }
+
       const axis = input.getAxis();
       const running = input.isRunning();
       updatePlayer(player, TOWN_MAP, axis, running, delta);
@@ -253,6 +264,79 @@ export function createWorldScene(
       // 玩家层
       const [psx, psy] = camera.toScreen(player.x, player.y);
       drawPlayer(renderer, player, psx, psy, charTexture);
+
+      // ── 碰撞盒调试层 ──
+      if (debugCollision) {
+        // 1. 不可通行瓦片：红色半透明覆盖
+        for (let ty = startTY; ty <= endTY; ty++) {
+          for (let tx = startTX; tx <= endTX; tx++) {
+            const idx = ty * MAP_COLS + tx;
+            // 从最上层找第一个非空瓦片判断通行性
+            let walkable = false;
+            for (let layer = TOWN_MAP.length - 1; layer >= 0; layer--) {
+              const tile = TOWN_MAP[layer][idx];
+              if (tile !== null) {
+                walkable = TILE_WALKABLE[tile] ?? false;
+                break;
+              }
+            }
+            if (!walkable) {
+              const [bx, by] = camera.toScreen(tx * TILE_SIZE, ty * TILE_SIZE);
+              renderer.drawRect({
+                x: bx,
+                y: by,
+                width: TILE_SIZE,
+                height: TILE_SIZE,
+                color: [1, 0, 0, 0.25],
+              });
+            }
+          }
+        }
+
+        // 2. 玩家碰撞盒（脚部区域）：绿色边框
+        const hw = PLAYER_W / 2 - 2; // 半宽
+        const hf = PLAYER_H / 2 - 2; // 半高
+        const boxTop = player.y + hf * 0.3;
+        const boxBottom = player.y + hf;
+        const boxLeft = player.x - hw;
+        const boxRight = player.x + hw;
+        const boxW = boxRight - boxLeft;
+        const boxH = boxBottom - boxTop;
+        const [cbx, cby] = camera.toScreen(boxLeft, boxTop);
+        const border = 1;
+        // 上
+        renderer.drawRect({
+          x: cbx,
+          y: cby,
+          width: boxW,
+          height: border,
+          color: [0, 1, 0, 0.9],
+        });
+        // 下
+        renderer.drawRect({
+          x: cbx,
+          y: cby + boxH - border,
+          width: boxW,
+          height: border,
+          color: [0, 1, 0, 0.9],
+        });
+        // 左
+        renderer.drawRect({
+          x: cbx,
+          y: cby,
+          width: border,
+          height: boxH,
+          color: [0, 1, 0, 0.9],
+        });
+        // 右
+        renderer.drawRect({
+          x: cbx + boxW - border,
+          y: cby,
+          width: border,
+          height: boxH,
+          color: [0, 1, 0, 0.9],
+        });
+      }
     },
 
     onExit() {

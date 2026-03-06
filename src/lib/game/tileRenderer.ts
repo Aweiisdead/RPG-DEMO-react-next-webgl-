@@ -134,7 +134,7 @@ export const TILE_RENDER_MAP: Partial<Record<TileType, TileRenderInfo>> = {
   [TileType.FLAG]: {
     type: 'animated',
     layer: 2,
-    tileSpan: [2, 2],
+    // tileSpan: [2, 2],
     group: 'flag',
     frameInterval: 0.2,
     fallbackColor: [0.8, 0.1, 0.1, 1],
