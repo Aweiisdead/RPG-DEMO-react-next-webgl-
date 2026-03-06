@@ -1,0 +1,369 @@
+/* =============================================
+   SEER RPG - 全局样式（暗黑RPG主题）
+   ============================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --color-bg: #0a0a0f;
+  --color-panel: #13131e;
+  --color-border: #2a2a40;
+  --color-accent: #c8a855;
+  --color-accent-hover: #e8c870;
+  --color-text: #d0ccc0;
+  --color-text-dim: #7a7a9a;
+  --color-hp: #c0392b;
+  --color-mp: #2980b9;
+  --color-exp: #27ae60;
+  --color-error: #e74c3c;
+  --font-game: 'Georgia', serif;
+
+  --quality-normal: #9d9d9d;
+  --quality-uncommon: #1eff00;
+  --quality-rare: #0070dd;
+  --quality-epic: #a335ee;
+  --quality-legendary: #ff8000;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-game);
+  overflow: hidden;
+}
+
+/* =============================================
+   登录界面
+   ============================================= */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 70%);
+}
+
+.login-box {
+  width: 380px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 36px 32px;
+  box-shadow: 0 0 40px rgba(200, 168, 85, 0.15);
+}
+
+.game-title {
+  text-align: center;
+  font-size: 2rem;
+  color: var(--color-accent);
+  letter-spacing: 4px;
+  margin-bottom: 24px;
+  text-shadow: 0 0 20px rgba(200, 168, 85, 0.5);
+}
+
+.tab-switcher {
+  display: flex;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab-switcher button {
+  flex: 1;
+  padding: 8px;
+  background: none;
+  border: none;
+  color: var(--color-text-dim);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-family: var(--font-game);
+  transition: color 0.2s;
+}
+
+.tab-switcher button.active {
+  color: var(--color-accent);
+  border-bottom: 2px solid var(--color-accent);
+  margin-bottom: -1px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-dim);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.form-group input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  padding: 9px 12px;
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-family: var(--font-game);
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.form-group input:focus {
+  border-color: var(--color-accent);
+}
+
+.error-msg {
+  color: var(--color-error);
+  font-size: 0.8rem;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 11px;
+  background: linear-gradient(135deg, #8b6914, #c8a855);
+  border: none;
+  border-radius: 2px;
+  color: #0a0a0f;
+  font-size: 0.95rem;
+  font-weight: bold;
+  font-family: var(--font-game);
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: opacity 0.2s;
+}
+
+.submit-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =============================================
+   游戏场景
+   ============================================= */
+.game-wrapper {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0a0a0a;
+}
+
+/* 瓦片坐标显示（右下角） */
+.tile-coord-display {
+  position: absolute;
+  bottom: 76px;
+  right: 16px;
+  background: rgba(10, 10, 15, 0.75);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-dim);
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 2px;
+  letter-spacing: 1px;
+  pointer-events: none;
+  font-family: 'Courier New', monospace;
+}
+
+/* 操作提示（底部居中） */
+.control-hint {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 10, 15, 0.65);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-dim);
+  font-size: 0.72rem;
+  padding: 4px 14px;
+  border-radius: 2px;
+  pointer-events: none;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+/* =============================================
+   HUD 覆盖层
+   ============================================= */
+.hud-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hud-overlay > * {
+  pointer-events: all;
+}
+
+/* 玩家信息 */
+.hud-player-info {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 12px;
+  background: rgba(10, 10, 15, 0.8);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+
+.hud-avatar {
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px var(--color-accent));
+}
+
+.hud-stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hud-name {
+  font-size: 0.85rem;
+  color: var(--color-accent);
+  letter-spacing: 1px;
+}
+
+.hud-level {
+  font-size: 0.7rem;
+  color: var(--color-text-dim);
+}
+
+.hud-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--color-text-dim);
+}
+
+.bar-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.bar-fill.hp {
+  background: var(--color-hp);
+}
+.bar-fill.mp {
+  background: var(--color-mp);
+}
+.bar-fill.exp {
+  background: var(--color-exp);
+}
+
+/* 装备栏 */
+.hud-equipment {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.equip-slot {
+  width: 48px;
+  height: 48px;
+  background: rgba(10, 10, 15, 0.8);
+  border: 1px solid #444;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.equip-slot:hover {
+  background: rgba(200, 168, 85, 0.1);
+}
+
+/* 快捷栏 */
+.hud-hotbar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+}
+
+.hotbar-slot {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  background: rgba(10, 10, 15, 0.85);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.hotbar-key {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 0.6rem;
+  color: var(--color-text-dim);
+}
+
+.hotbar-slot:hover {
+  border-color: var(--color-accent);
+}
+
+/* 退出按钮 */
+.logout-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-dim);
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-family: var(--font-game);
+  cursor: pointer;
+  border-radius: 2px;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.logout-btn:hover {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
